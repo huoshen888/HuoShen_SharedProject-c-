@@ -17,8 +17,17 @@
 #include <string>
 #include <vector>
 
+// M_PI is not available through this header's include chain: <windows.h> does not
+// define it, and MSVC <cmath> only provides it when _USE_MATH_DEFINES is set before
+// inclusion (this header may also be pulled in after <cmath> was already included).
+// Fall back to the standard value so the angle helpers below compile in any order.
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+
 namespace utils {
 
+	bool isBadPtr(uintptr_t);
 // ---------------------------------------------------------------------------
 //  字符串格式化
 // ---------------------------------------------------------------------------
@@ -136,5 +145,32 @@ bool WriteFileBytes(const std::string& path, const char* data, int len);
 
 // 取运行目录（exe 所在目录，结尾带反斜杠，UTF-8）。
 std::string GetRunDirectory();
+
+// ---------------------------------------------------------------------------
+//  文件 —— 宽字符版本
+//  路径按 UTF-16 传入，其余语义与上面的窄版本完全一致（同一套实现）。
+// ---------------------------------------------------------------------------
+
+bool ReadFileBytes(const std::wstring& path, std::vector<std::uint8_t>& out);
+
+bool WriteFileBytes(const std::wstring& path, const char* data, int len);
+
+// 取运行目录（宽字符）。
+// 注意：返回类型不同，无法用重载，所以加 W 后缀。
+std::wstring GetRunDirectoryW();
+
+// ---------------------------------------------------------------------------
+//  数学
+// ---------------------------------------------------------------------------
+
+// 角度 → 弧度
+constexpr float deg2rad(float deg) {
+	return deg * (M_PI / 180.0);
+}
+
+// 弧度 → 角度
+constexpr float rad2deg(double rad) {
+	return rad * (180.0 / M_PI);
+}
 
 } // namespace utils

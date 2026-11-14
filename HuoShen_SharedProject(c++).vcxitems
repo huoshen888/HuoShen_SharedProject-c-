@@ -14,21 +14,38 @@
     <ProjectCapability Include="SourceItemsFromImports" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="$(MSBuildThisFileDirectory)MemoryLoadDLL\MemoryModule.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Utils\Codec.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Utils\Console.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\EZip.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Utils\FilePath.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\INIConfig.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Utils\Logger.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\MD5.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Utils\PatternScan.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\SharedMemory.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Utils\StringUtil.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\utils.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Utils\WindowUtil.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\WinHttpClient.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\YouDaoNote.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Utils\xorstr.hpp" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Zlib\zconf.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Zlib\zlib.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="$(MSBuildThisFileDirectory)MemoryLoadDLL\MemoryModule.c" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Utils\Codec.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Utils\Console.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Utils\EZip.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Utils\FilePath.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Utils\INIConfig.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Utils\Logger.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Utils\PatternScan.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Utils\SharedMemory.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Utils\StringUtil.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Utils\utils.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Utils\WindowUtil.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Utils\YouDaoNote.cpp" />
   </ItemGroup>
   <ItemGroup>

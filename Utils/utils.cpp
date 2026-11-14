@@ -80,6 +80,12 @@ HKEY OpenRegKey(HKEY root, const std::wstring& subKey, REGSAM view, bool forWrit
 } // anonymous namespace
 
 // ---------------------------------------------------------------------------
+bool isBadPtr(uintptr_t ptr)
+{
+    return (bool)(ptr < 0x10000 || ptr > 0x7FFFFFF00000 || ptr % sizeof(uintptr_t));
+}
+
+// ---------------------------------------------------------------------------
 //  字符串格式化
 // ---------------------------------------------------------------------------
 std::string Format(const char* fmt, ...)
@@ -511,14 +517,13 @@ bool IsWindowVisibleEx(HWND hwnd)
 // ---------------------------------------------------------------------------
 //  文件
 // ---------------------------------------------------------------------------
-bool ReadFileBytes(const std::string& path, std::vector<std::uint8_t>& out)
+bool ReadFileBytes(const std::wstring& path, std::vector<std::uint8_t>& out)
 {
     out.clear();
     if (path.empty())
         return false;
 
-    const std::wstring wpath = Utf8ToUtf16(path);
-    HANDLE hFile = CreateFileW(wpath.c_str(), GENERIC_READ, FILE_SHARE_READ,
+    HANDLE hFile = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ,
                                nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (hFile == INVALID_HANDLE_VALUE)
         return false;
@@ -553,13 +558,12 @@ bool ReadFileBytes(const std::string& path, std::vector<std::uint8_t>& out)
     return ok;
 }
 
-bool WriteFileBytes(const std::string& path, const char* data, int len)
+bool WriteFileBytes(const std::wstring& path, const char* data, int len)
 {
     if (path.empty() || data == nullptr || len < 0)
         return false;
 
-    const std::wstring wpath = Utf8ToUtf16(path);
-    HANDLE hFile = CreateFileW(wpath.c_str(), GENERIC_WRITE, 0,
+    HANDLE hFile = CreateFileW(path.c_str(), GENERIC_WRITE, 0,
                                nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (hFile == INVALID_HANDLE_VALUE)
         return false;
@@ -586,20 +590,36 @@ bool WriteFileBytes(const std::string& path, const char* data, int len)
     return ok;
 }
 
-std::string GetRunDirectory()
+// 窄版本：把 UTF-8 路径解码成 UTF-16 后转调宽版本，逻辑只有一份
+bool ReadFileBytes(const std::string& path, std::vector<std::uint8_t>& out)
+{
+    return ReadFileBytes(Utf8ToUtf16(path), out);
+}
+
+bool WriteFileBytes(const std::string& path, const char* data, int len)
+{
+    return WriteFileBytes(Utf8ToUtf16(path), data, len);
+}
+
+std::wstring GetRunDirectoryW()
 {
     wchar_t buf[32768] = {};
     const DWORD len = GetModuleFileNameW(nullptr, buf, static_cast<DWORD>(_countof(buf)));
     if (len == 0 || len >= _countof(buf))
-        return std::string();
+        return std::wstring();
 
     std::wstring dir(buf, static_cast<size_t>(len));
     const size_t pos = dir.find_last_of(L'\\');
     if (pos == std::wstring::npos)
-        return std::string();
+        return std::wstring();
 
     dir.resize(pos + 1); // 保留结尾反斜杠
-    return Utf16ToUtf8(dir);
+    return dir;
+}
+
+std::string GetRunDirectory()
+{
+    return Utf16ToUtf8(GetRunDirectoryW());
 }
 
 } // namespace utils

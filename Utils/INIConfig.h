@@ -17,6 +17,22 @@ public:
     INIConfig(string);
 
     /**
+     * 构造函数（宽字符路径）
+     * @param wstring INI文件路径，按 UTF-16 传入
+     */
+    INIConfig(const std::wstring&);
+
+    /**
+     * 拷贝 / 移动
+     * project 是裸指针，必须自己管理：默认的浅拷贝会让两个对象 delete 同一块内存
+     * @param INIConfig 被拷贝 / 移动的对象
+     */
+    INIConfig(const INIConfig&);
+    INIConfig& operator=(const INIConfig&);
+    INIConfig(INIConfig&&) noexcept;
+    INIConfig& operator=(INIConfig&&) noexcept;
+
+    /**
      * 析构函数
      */
     ~INIConfig();
@@ -84,6 +100,9 @@ private:
     map<string, object>* project;
 
     // INI文件路径
+    // 注意：这里刻意不保存宽字符副本。多一个成员就会改变类的布局，
+    // 而调用方工程可能仍带着旧的 INIConfig.h 副本编译，布局不一致会直接踩内存。
+    // 宽路径在 ReadINI / WriteINI 里按需由 path 解码得到。
     string path;
 };
 

@@ -44,5 +44,13 @@ bool CompressData(const void* src, std::size_t srcLen,
 // 时返回 false，对应易语言返回空字节集。
 bool DecompressData(const void* src, std::size_t srcLen,
                     std::vector<std::uint8_t>& out);
-
+/* 解压后逐字节异或再二次解压
+ * 解压并解密数据
+ * @param src 源数据
+ * @param srcLen 源数据长度
+ * @param xorValue 异或值
+ * @param out 输出数据
+ * @return 是否成功
+ */
+bool DecompressAndDecryptData(const void* src, std::size_t srcLen, std::vector<std::uint8_t>& out, std::size_t xorValue = 0x10);
 } // namespace ezip

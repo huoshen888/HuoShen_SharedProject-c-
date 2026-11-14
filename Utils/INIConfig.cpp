@@ -1,19 +1,107 @@
+// windows.h 必须在 INIConfig.h 之前包含：该头文件里有 using namespace std，
+// 之后再把 Win 头里的 byte 拉进来会与 std::byte 冲突
+#include <windows.h>
+
 #include "INIConfig.h"
+#include "utils.h"
 #include <fstream>
 #include <string>
 #include <iostream>
 #include <string.h>
+#include <utility>
 #include <vector>
 
-INIConfig::INIConfig(string _path)
+namespace {
+
+// 打开输入流：优先用 UTF-16 路径（宽版/UTF-8 窄版都能正确打开中文路径），
+// 打不开再退回原始窄路径，兼容历史上按 ANSI 传进来的旧调用。
+bool OpenInput(std::ifstream& f, const std::string& path)
 {
-    project = new map<string, object>();
-    path = _path;
+    const std::wstring wpath = utils::Utf8ToUtf16(path);
+    f.clear();
+    if (!wpath.empty()) {
+        f.open(wpath.c_str());
+        if (f.is_open()) {
+            return true;
+        }
+        f.clear();
+    }
+    f.open(path.c_str());
+    return f.is_open();
+}
+
+// 打开输出流，语义同 OpenInput
+bool OpenOutput(std::ofstream& f, const std::string& path)
+{
+    const std::wstring wpath = utils::Utf8ToUtf16(path);
+    f.clear();
+    if (!wpath.empty()) {
+        f.open(wpath.c_str());
+        if (f.is_open()) {
+            return true;
+        }
+        f.clear();
+    }
+    f.open(path.c_str());
+    return f.is_open();
+}
+
+} // namespace
+
+// 构造函数只保存一份 UTF-8 路径，宽路径在打开文件时按需解码，
+// 这样类里不会多出成员，和调用方可能残留的旧头文件布局保持一致。
+INIConfig::INIConfig(string _path)
+    : project(new map<string, object>()), path(_path)
+{
+}
+
+INIConfig::INIConfig(const std::wstring& _path)
+    : project(new map<string, object>()), path(utils::Utf16ToUtf8(_path))
+{
+}
+
+// 拷贝：深拷贝一份配置表，避免两个对象持有同一个指针
+INIConfig::INIConfig(const INIConfig& other)
+    : project(other.project != nullptr ? new map<string, object>(*other.project) : nullptr),
+      path(other.path)
+{
+}
+
+// 拷贝赋值：先分配成功再释放旧资源，保证异常安全
+INIConfig& INIConfig::operator=(const INIConfig& other)
+{
+    if (this != &other) {
+        map<string, object>* copy =
+            other.project != nullptr ? new map<string, object>(*other.project) : nullptr;
+        delete project;
+        project = copy;
+        path = other.path;
+    }
+    return *this;
+}
+
+// 移动：直接接管指针，并把源对象置空，保证析构时不会重复 delete
+INIConfig::INIConfig(INIConfig&& other) noexcept
+    : project(other.project), path(std::move(other.path))
+{
+    other.project = nullptr;
+}
+
+INIConfig& INIConfig::operator=(INIConfig&& other) noexcept
+{
+    if (this != &other) {
+        delete project;
+        project = other.project;
+        path = std::move(other.path);
+        other.project = nullptr;
+    }
+    return *this;
 }
 
 INIConfig::~INIConfig()
 {
-    delete(project);
+    delete project;
+    project = nullptr;
 }
 
 bool INIConfig::ReadINI()
@@ -23,19 +111,20 @@ bool INIConfig::ReadINI()
     int i;
 
     // 尝试打开文件
-    ifstream f(path.c_str());
+    ifstream f;
+    bool opened = OpenInput(f, path);
 
     // 如果文件不存在，则创建空文件
-    if (!f.is_open()) {
-        ofstream createFile(path.c_str());
-        if (!createFile.is_open()) {
+    if (!opened) {
+        ofstream createFile;
+        if (!OpenOutput(createFile, path)) {
             return false; // 创建文件失败
         }
         createFile.close();
 
         // 重新尝试打开
-        f.open(path.c_str());
-        if (!f.is_open()) {
+        opened = OpenInput(f, path);
+        if (!opened) {
             return false; // 再次打开失败
         }
     }
@@ -62,7 +151,7 @@ bool INIConfig::ReadINI()
         }
 
         // 解析键值对
-        i = line.find("=");
+        i = static_cast<int>(line.find("="));
         if (i == -1) {
             continue; // 无效行
         }
@@ -99,10 +188,11 @@ void INIConfig::ShowINI()
 
 void INIConfig::Clear()
 {
-    map<string,object>::iterator it;
-    for(it = project->begin(); it != project->end(); it++)
-    {
-        project->erase((*it).first);
+    // 原来的写法一边遍历一边 erase，迭代器失效后继续 ++ 属于未定义行为，
+    // 会破坏 map 内部结构，最终在析构时表现为堆损坏崩溃；
+    // 直接 clear 语义相同且安全。
+    if (project != nullptr) {
+        project->clear();
     }
 }
 
@@ -154,9 +244,8 @@ void INIConfig::Append(string _project, string _object, string _value)
 bool INIConfig::WriteINI()
 {
     string data;
-    ofstream f(path.c_str());
-    if(!f.is_open())
-    {
+    ofstream f;
+    if (!OpenOutput(f, path)) {
         return false;
     }
     map<string, object>::iterator it;
