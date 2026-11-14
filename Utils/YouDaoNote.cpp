@@ -130,19 +130,13 @@ namespace YouDaoNote
         // 注入 Referer
         if (!referer.empty())
         {
-            std::wstring refererHeader = L"Referer: " + referer;
-            if (!http.AddRequestHeader(refererHeader)) {
-                std::wcerr << L"Warning: Failed to inject custom Referer header." << std::endl;
-            }
+            http.AddRequestHeader(L"Referer: " + referer);
         }
 
         // 注入 Cookie
         if (!cookie.empty())
         {
-            std::wstring cookieHeader = L"Cookie: " + cookie;
-            if (!http.AddRequestHeader(cookieHeader)) {
-                std::wcerr << L"Warning: Failed to inject custom Cookie header." << std::endl;
-            }
+            http.AddRequestHeader(L"Cookie: " + cookie);
         }
 
         // 3. 执行实际的网络操作 (发送请求)

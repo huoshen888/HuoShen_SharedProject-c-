@@ -111,8 +111,6 @@ public:
             return false;
         }
 
-        std::wcout << L"Requesting: " << method << L" " << host << path << std::endl;
-
         // 2. 初始化会话
         hSession = WinHttpOpen(userAgent.c_str(),
             WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
@@ -149,12 +147,7 @@ public:
         // 6. 设置禁止重定向（如果需要）
         if (disableRedirects) {
             DWORD option = WINHTTP_DISABLE_REDIRECTS;
-            if (WinHttpSetOption(hRequest, WINHTTP_OPTION_DISABLE_FEATURE, &option, sizeof(option))) {
-                std::wcout << L"Auto-redirects disabled" << std::endl;
-            }
-            else {
-                std::wcerr << L"Warning: Cannot disable redirects (" << GetLastError() << L")" << std::endl;
-            }
+            WinHttpSetOption(hRequest, WINHTTP_OPTION_DISABLE_FEATURE, &option, sizeof(option));
         }
 
         return true;
@@ -168,7 +161,6 @@ public:
         }
 
         if (requestSent) {
-            std::wcout << L"Warning: Request already sent." << std::endl;
             return true;
         }
 
