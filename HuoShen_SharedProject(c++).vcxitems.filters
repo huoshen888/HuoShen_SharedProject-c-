@@ -15,6 +15,9 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\MD5.h">
       <Filter>Utils</Filter>
     </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)Utils\Rand64.h">
+      <Filter>Utils</Filter>
+    </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\EZip.h">
       <Filter>Utils</Filter>
     </ClInclude>

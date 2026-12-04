@@ -22,6 +22,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\INIConfig.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\Logger.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\MD5.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Utils\Rand64.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\PatternScan.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\SharedMemory.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\StringUtil.h" />
