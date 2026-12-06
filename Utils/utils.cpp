@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstdarg>
 #include <cstdio>
+#include <cstring>
 #include <ctime>
 
 // 窗口函数依赖 user32，注册表依赖 advapi32（与 MD5.h 的做法保持一致）
@@ -330,6 +331,49 @@ bool RegWriteString(HKEY root, const std::wstring& subKey, const std::wstring& v
                                    bytes) == ERROR_SUCCESS;
     RegCloseKey(hKey);
     return ok;
+}
+
+std::string RegReadString(HKEY root, const std::string& subKey,
+                              const std::string& valueName,
+                              const std::string& defaultValue, REGSAM view)
+{
+    // 入口按共享工程约定收 UTF-8；A 版 API 只认 ANSI，所以先把键名/值名
+    // 降成 ANSI（中文系统即 GBK）再传进去。键名或值名里有 ANSI 表示不了的
+    // 字符时转换结果为空串，直接走默认值，避免拿错误的名字去查注册表。
+    const std::string ansiSubKey = Utf8ToAnsi(subKey);
+    const std::string ansiName = Utf8ToAnsi(valueName);
+    if ((!subKey.empty() && ansiSubKey.empty()) ||
+        (!valueName.empty() && ansiName.empty())) {
+        return defaultValue;
+    }
+
+    // RRF_RT_REG_SZ 限制只能读取字符串类型；视图标志决定读 32/64 位注册表
+    const DWORD flags = RRF_RT_REG_SZ |
+        ((view & KEY_WOW64_32KEY) ? RRF_SUBKEY_WOW6432KEY : RRF_SUBKEY_WOW6464KEY);
+
+    // 第一趟不传缓冲区，只取所需的字节大小（dataSize 含结尾 '\0'）
+    DWORD dataSize = 0;
+    LSTATUS status = RegGetValueA(root, ansiSubKey.c_str(), ansiName.c_str(),
+                                   flags, nullptr, nullptr, &dataSize);
+    if (status != ERROR_SUCCESS || dataSize == 0) {
+        return defaultValue;
+    }
+
+    // 第二趟真正读数据：缓冲区按 dataSize 分配（正好含结尾 '\0' 的位置），
+    // 保证 API 的写入完全落在 string 的合法内存里
+    std::string result(dataSize, '\0');
+    DWORD bufferSize = dataSize;
+    status = RegGetValueA(root, ansiSubKey.c_str(), ansiName.c_str(),
+                          flags, nullptr, &result[0], &bufferSize);
+    if (status != ERROR_SUCCESS) {
+        return defaultValue;
+    }
+
+    // 去掉结尾 '\0'（以及不规范的值里可能写入的多余 '\0'）
+    result.resize(strlen(result.c_str()));
+
+    // 数据按系统 ANSI（中文系统即 GBK）解释，统一转换成 UTF-8 返回
+    return AnsiToUtf8(result);
 }
 
 bool RegReadDword(HKEY root, const std::wstring& subKey, const std::wstring& valueName,

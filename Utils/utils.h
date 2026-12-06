@@ -101,6 +101,19 @@ bool RegReadBinary(HKEY root, const std::wstring& subKey, const std::wstring& va
 bool RegWriteBinary(HKEY root, const std::wstring& subKey, const std::wstring& valueName,
                     const std::uint8_t* data, DWORD size, REGSAM view = KEY_WOW64_64KEY);
 
+// 读取注册表字符串（窄字符入口，走 ANSI API，两趟探测缓冲区大小）。
+//   * subKey / valueName 按 UTF-8 传入，内部先降成 ANSI 再交给 A 版 API；
+//     键名/值名里有 ANSI 表示不了的字符时返回 defaultValue
+//   * 读到的数据按系统 ANSI（中文系统即 GBK）解释，转换成 UTF-8 后直接返回
+//   * 键不存在 / 值不存在 / 类型不是 REG_SZ / 读取失败 → 返回 defaultValue
+//   * 只接受 REG_SZ；要兼容带环境变量的 REG_EXPAND_SZ，需自行加 RRF_RT_REG_EXPAND_SZ
+//   * 与 RegReadString 的区别：后者入口与数据都走宽字符 API（UTF-16），转换无损；
+//     本函数走 ANSI，无法用 ANSI 表示的字符会丢失
+std::string RegReadString(HKEY root, const std::string& subKey,
+                              const std::string& valueName,
+                              const std::string& defaultValue = "",
+                              REGSAM view = KEY_WOW64_64KEY);
+
 // ---------------------------------------------------------------------------
 //  进程
 // ---------------------------------------------------------------------------

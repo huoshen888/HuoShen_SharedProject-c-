@@ -241,6 +241,11 @@ void INIConfig::Append(string _project, string _object, string _value)
     (*project)[_project] = std::move(obj);
 }
 
+void INIConfig::RemoveSection(string _project)
+{
+    project->erase(_project);
+}
+
 bool INIConfig::WriteINI()
 {
     string data;

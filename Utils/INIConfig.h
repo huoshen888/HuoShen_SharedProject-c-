@@ -75,6 +75,12 @@ public:
     void Append(string, string, string);
 
     /**
+     * 删除整个区段（在重写该区段前使用）
+     * @param string 区段名称
+     */
+    void RemoveSection(string);
+
+    /**
      * 获取指定节和键的配置值
      * @param string 节名
      * @param string 键名
