@@ -3,7 +3,7 @@
 //  utils.h —— 通用工具函数集（仅依赖 Windows SDK）
 //
 //  分组：字符串格式化 / 编码转换 / 时间 / 进制与十六进制 / 注册表 /
-//        进程 / 窗口 / 文件
+//        窗口 / 文件（进程与模块相关已迁移至 ProcessUtil.h）
 //
 //  约定：
 //    * 位于 namespace utils，函数名英文 PascalCase
@@ -113,16 +113,6 @@ std::string RegReadString(HKEY root, const std::string& subKey,
                               const std::string& valueName,
                               const std::string& defaultValue = "",
                               REGSAM view = KEY_WOW64_64KEY);
-
-// ---------------------------------------------------------------------------
-//  进程
-// ---------------------------------------------------------------------------
-
-// 按进程名取 PID —— 对应易语言「进程_名取ID」。
-// 用 CreateToolhelp32Snapshot 遍历系统进程，比较不区分大小写，
-// processName 带不带 ".exe" 均可。
-// 同名多进程时只取第一个命中的；找不到返回 0。
-DWORD GetProcessIdByName(const std::wstring& processName);
 
 // ---------------------------------------------------------------------------
 //  窗口（全部按 HWND 操作）

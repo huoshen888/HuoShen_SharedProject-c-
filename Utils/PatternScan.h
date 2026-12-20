@@ -1,6 +1,6 @@
 #pragma once
 // ============================================================================
-//  PatternScan.h —— 特征码（字节序列）搜索（只用标准库）
+//  PatternScan.h —— 特征码（字节序列 / 通配符）搜索（只用标准库）
 //
 //  口径：
 //    * 结果用下标返回；未找到统一返回 kInvalidIndex，不用 -1
@@ -47,5 +47,33 @@ std::size_t FindPattern(const std::vector<std::uint8_t>& data,
 std::vector<std::size_t> FindPatternAll(const std::vector<std::uint8_t>& data,
                                         const std::vector<std::uint8_t>& pattern,
                                         std::size_t start = 0);
+
+// ---------------------------------------------------------------------------
+//  通配符特征码版（IDA / 十六进制文本格式）
+//
+//  格式说明：
+//    * 支持空白分隔的十六进制字节（大小写不敏感），如 "48 8B ?? ?? 89"
+//    * 全字节通配符：支持 "??"、"?"、"**"、"*"
+//    * 半字节通配符：支持高/低半字节通配，如 "4?"、"?8"
+//    * 可选 "0x"/"0X" 单字节前缀（如 "0x48 0x8B ??"）及无空格紧凑写法（如 "488B??89"）
+//    * 格式非法或为空时视为未找到（返回 kInvalidIndex 或空数组）
+// ---------------------------------------------------------------------------
+
+std::size_t FindPatternWildcard(const void* data, std::size_t size, std::string_view pattern,
+                                std::size_t start = 0);
+std::vector<std::size_t> FindPatternWildcardAll(const void* data, std::size_t size,
+                                                std::string_view pattern,
+                                                std::size_t start = 0);
+
+std::size_t FindPatternWildcard(std::string_view data, std::string_view pattern,
+                                std::size_t start = 0);
+std::vector<std::size_t> FindPatternWildcardAll(std::string_view data, std::string_view pattern,
+                                                std::size_t start = 0);
+
+std::size_t FindPatternWildcard(const std::vector<std::uint8_t>& data, std::string_view pattern,
+                                std::size_t start = 0);
+std::vector<std::size_t> FindPatternWildcardAll(const std::vector<std::uint8_t>& data,
+                                                std::string_view pattern,
+                                                std::size_t start = 0);
 
 } // namespace utils

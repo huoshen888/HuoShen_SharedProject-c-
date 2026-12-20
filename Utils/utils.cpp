@@ -1,6 +1,5 @@
 #include "utils.h"
 
-#include <tlhelp32.h>
 #include <algorithm>
 #include <cstdarg>
 #include <cstdio>
@@ -459,43 +458,6 @@ bool RegWriteBinary(HKEY root, const std::wstring& subKey, const std::wstring& v
                                    size) == ERROR_SUCCESS;
     RegCloseKey(hKey);
     return ok;
-}
-
-// ---------------------------------------------------------------------------
-//  进程
-// ---------------------------------------------------------------------------
-DWORD GetProcessIdByName(const std::wstring& processName)
-{
-    if (processName.empty())
-        return 0;
-
-    // 统一按带 .exe 的形式比较，调用方可省略后缀
-    std::wstring target = processName;
-    const size_t n = target.size();
-    if (n < 4 || _wcsicmp(target.c_str() + n - 4, L".exe") != 0)
-        target += L".exe";
-
-    HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    if (snapshot == INVALID_HANDLE_VALUE)
-        return 0;
-
-    DWORD pid = 0;
-    PROCESSENTRY32W entry = {};
-    entry.dwSize = sizeof(entry);
-    if (Process32FirstW(snapshot, &entry))
-    {
-        do
-        {
-            if (_wcsicmp(entry.szExeFile, target.c_str()) == 0)
-            {
-                pid = entry.th32ProcessID; // 同名多进程：取第一个命中的
-                break;
-            }
-        } while (Process32NextW(snapshot, &entry));
-    }
-
-    CloseHandle(snapshot);
-    return pid;
 }
 
 // ---------------------------------------------------------------------------

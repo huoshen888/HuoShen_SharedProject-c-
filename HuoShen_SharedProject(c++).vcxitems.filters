@@ -57,6 +57,9 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\PatternScan.h">
       <Filter>Utils</Filter>
     </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)Utils\ProcessUtil.h">
+      <Filter>Utils</Filter>
+    </ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\StringUtil.h">
       <Filter>Utils</Filter>
     </ClInclude>
@@ -96,6 +99,9 @@
       <Filter>Utils</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Utils\PatternScan.cpp">
+      <Filter>Utils</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)Utils\ProcessUtil.cpp">
       <Filter>Utils</Filter>
     </ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)Utils\StringUtil.cpp">

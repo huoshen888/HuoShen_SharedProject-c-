@@ -24,6 +24,7 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\MD5.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\Rand64.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\PatternScan.h" />
+    <ClInclude Include="$(MSBuildThisFileDirectory)Utils\ProcessUtil.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\SharedMemory.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\StringUtil.h" />
     <ClInclude Include="$(MSBuildThisFileDirectory)Utils\utils.h" />
@@ -43,6 +44,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)Utils\INIConfig.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Utils\Logger.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Utils\PatternScan.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Utils\ProcessUtil.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Utils\SharedMemory.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Utils\StringUtil.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)Utils\utils.cpp" />
