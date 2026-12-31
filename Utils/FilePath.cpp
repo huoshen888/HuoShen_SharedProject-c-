@@ -1,6 +1,9 @@
 #include "FilePath.h"
 #include "utils.h"
 
+#include <cstdint>
+#include <random>
+
 namespace {
 
 // 宽窄两版共用的字符工具
@@ -487,6 +490,47 @@ std::wstring NormalizePath(const std::wstring& path)
 std::string NormalizePath(const std::string& path)
 {
     return Utf16ToUtf8(NormalizePath(Utf8ToUtf16(path)));
+}
+
+std::wstring GetTempFilePathW(const std::wstring& extension)
+{
+    wchar_t tempDir[MAX_PATH + 1] = { 0 };
+    const DWORD n = ::GetTempPathW(MAX_PATH + 1, tempDir);
+    if (n == 0 || n > MAX_PATH) {
+        return std::wstring();
+    }
+
+    static thread_local std::mt19937 rng(
+        std::random_device{}() ^ static_cast<unsigned>(::GetCurrentProcessId())
+        ^ static_cast<unsigned>(::GetTickCount64()));
+
+    for (int attempt = 0; attempt < 100; ++attempt) {
+        wchar_t name[7] = { 0 };
+        std::uint32_t v = rng() & 0xFFFFFFu;
+        for (int i = 5; i >= 0; --i) {
+            name[i] = L"0123456789abcdef"[v & 0xF];
+            v >>= 4;
+        }
+
+        std::wstring path = std::wstring(tempDir) + name + extension;
+        HANDLE h = ::CreateFileW(path.c_str(), GENERIC_READ | GENERIC_WRITE,
+                                 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_TEMPORARY, nullptr);
+        if (h != INVALID_HANDLE_VALUE) {
+            ::CloseHandle(h);
+            return path;
+        }
+
+        const DWORD err = ::GetLastError();
+        if (err != ERROR_FILE_EXISTS && err != ERROR_ALREADY_EXISTS) {
+            return std::wstring();
+        }
+    }
+    return std::wstring();
+}
+
+std::string GetTempFilePath(const std::string& extension)
+{
+    return Utf16ToUtf8(GetTempFilePathW(Utf8ToUtf16(extension)));
 }
 
 } // namespace utils

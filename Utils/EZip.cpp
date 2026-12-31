@@ -124,14 +124,15 @@ namespace ezip {
     }
     bool DecompressAndDecryptData(const void* src, std::size_t srcLen, std::vector<std::uint8_t>& out, std::size_t xorValue)
     {
-        if (DecompressData(src, srcLen, out)) {
-            for (size_t i = 0; i < out.size(); i++)
-            {
-                out[i] ^= xorValue;
-            }
-            return DecompressData(out.data(), out.size(), out);
+        std::vector<std::uint8_t> stage1;
+        if (!DecompressData(src, srcLen, stage1)) {
+            out.clear();
+            return false;
         }
-        return false;
+        for (std::uint8_t& b : stage1) {
+            b ^= static_cast<std::uint8_t>(xorValue);
+        }
+        return DecompressData(stage1.data(), stage1.size(), out);
     }
 }
 // namespace ezip

@@ -59,6 +59,9 @@ std::vector<DWORD> GetProcessIdsByName(const std::string& processName);
 // 判断指定 PID 的进程是否仍在运行。
 bool IsProcessRunning(DWORD pid);
 
+// 强制结束指定 PID 的进程。
+bool KillProcess(DWORD pid, UINT exitCode = 0);
+
 // ---------------------------------------------------------------------------
 //  当前模块（自身 EXE / DLL）
 //

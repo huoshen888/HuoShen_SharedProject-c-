@@ -4,6 +4,7 @@
 
 #include "INIConfig.h"
 #include "utils.h"
+#include <algorithm>
 #include <fstream>
 #include <string>
 #include <iostream>
@@ -134,6 +135,9 @@ bool INIConfig::ReadINI()
 
     // 读取文件内容
     while (getline(f, line)) {
+        // 清理旧版本可能残留的内嵌 '\0' 字符，兼容历史配置文件
+        line.erase(std::remove(line.begin(), line.end(), '\0'), line.end());
+
         // 跳过注释和空行
         if (line.substr(0, 1) == "#" || line.empty()) {
             continue;
@@ -270,7 +274,7 @@ bool INIConfig::WriteINI()
             data.append("\n");
         }
     }
-    f.write(data.c_str(), strlen(data.c_str()));
+    f.write(data.data(), static_cast<std::streamsize>(data.size()));
     f.flush();
     f.close();
     return true;

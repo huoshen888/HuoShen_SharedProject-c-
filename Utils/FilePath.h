@@ -79,6 +79,9 @@ std::string CombinePath(const std::string& left, const std::string& right);
 // 边界：不做长路径前缀处理，超过 MAX_PATH 的路径请自行加 "\\\\?\\" 前缀后再传入。
 std::string NormalizePath(const std::string& path);
 
+// 创建并返回一个立即可用的临时文件完整路径（UTF-8，默认后缀 ".tmp"），失败返回空串。
+std::string GetTempFilePath(const std::string& extension = ".tmp");
+
 // ===========================================================================
 //  宽字符版本
 //
@@ -109,5 +112,8 @@ std::wstring GetExtension(const std::wstring& path);
 std::wstring GetParentDirectory(const std::wstring& path);
 std::wstring CombinePath(const std::wstring& left, const std::wstring& right);
 std::wstring NormalizePath(const std::wstring& path);
+
+// 宽字符版本（UTF-16，默认后缀 L".tmp"）；因返回类型不同使用 W 后缀，失败返回空串。
+std::wstring GetTempFilePathW(const std::wstring& extension = L".tmp");
 
 } // namespace utils

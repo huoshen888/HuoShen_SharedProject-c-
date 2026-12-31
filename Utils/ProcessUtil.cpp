@@ -300,6 +300,26 @@ bool IsProcessRunning(DWORD pid)
     return alive;
 }
 
+bool KillProcess(DWORD pid, UINT exitCode)
+{
+    if (pid == 0) {
+        return false;
+    }
+
+    HANDLE hProcess = ::OpenProcess(PROCESS_TERMINATE, FALSE, pid);
+    if (hProcess == nullptr) {
+        return false;
+    }
+
+    const bool ok = (::TerminateProcess(hProcess, exitCode) != FALSE);
+    const DWORD err = ok ? ERROR_SUCCESS : ::GetLastError();
+    ::CloseHandle(hProcess);
+    if (!ok) {
+        ::SetLastError(err);
+    }
+    return ok;
+}
+
 // ---------------------------------------------------------------------------
 //  当前模块（自身 EXE / DLL）
 // ---------------------------------------------------------------------------

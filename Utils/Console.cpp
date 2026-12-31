@@ -29,10 +29,13 @@ static bool IsConsoleAttached()
 // 把三个标准流重新绑定到当前控制台设备，返回 stdout 是否重定向成功
 static bool RedirectStdio()
 {
+    // 注意：CONOUT$ 必须用 "w+"（同时请求 GENERIC_READ | GENERIC_WRITE），
+    // 否则 UCRT 在 _O_U16TEXT + std::wcout 模式下调用 GetConsoleMode() 会因缺少读权限失败，
+    // 导致回退成 WriteFile 直接输出原始 UTF-16LE 字节流而乱码。
     FILE* fp = nullptr;
-    const errno_t outResult = ::freopen_s(&fp, "CONOUT$", "w", stdout);
-    (void)::freopen_s(&fp, "CONOUT$", "w", stderr);
-    (void)::freopen_s(&fp, "CONIN$", "r", stdin);
+    const errno_t outResult = ::freopen_s(&fp, "CONOUT$", "w+", stdout);
+    (void)::freopen_s(&fp, "CONOUT$", "w+", stderr);
+    (void)::freopen_s(&fp, "CONIN$", "r+", stdin);
 
     // 开启 C 与 C++ 流同步，保证 printf 和 std::cout 都能写入同一个控制台
     (void)std::ios::sync_with_stdio(true);
