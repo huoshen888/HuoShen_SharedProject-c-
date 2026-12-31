@@ -146,8 +146,54 @@ bool ReadFileBytes(const std::string& path, std::vector<std::uint8_t>& out);
 // 写入文件（二进制，覆盖已有内容）—— path 按 UTF-8 解释。
 bool WriteFileBytes(const std::string& path, const char* data, int len);
 
+// ---------------------------------------------------------------------------
+//  特定目录（UTF-8，结尾统一带反斜杠，失败返回空串）
+// ---------------------------------------------------------------------------
+// 
 // 取运行目录（exe 所在目录，结尾带反斜杠，UTF-8）。
 std::string GetRunDirectory();
+
+// 取当前工作目录（GetCurrentDirectoryW）。
+std::string GetWorkDirectory();
+
+// 取 Windows 安装目录，如 "C:\\Windows\\" —— 对应易语言「取特定目录(9)」。
+std::string GetWinDirectory();
+
+// 取 Windows 系统目录，如 "C:\\Windows\\System32\\" —— 对应易语言「取特定目录(10)」。
+std::string GetSysDirectory();
+
+// 取临时文件目录（GetTempPathW）—— 对应易语言「取特定目录(11)」。
+std::string GetTempDirectory();
+
+// 取当前用户桌面目录 —— 对应易语言「取特定目录(3)」。
+std::string GetDesktopDirectory();
+
+// 取当前用户「我的文档」目录 —— 对应易语言「取特定目录(1)」。
+std::string GetDocumentsDirectory();
+
+// 取当前用户「下载」目录。
+std::string GetDownloadsDirectory();
+
+// 取当前用户主目录，如 "C:\\Users\\xxx\\"。
+std::string GetUserDirectory();
+
+// 取当前用户漫游应用数据目录（AppData\Roaming\）。
+std::string GetAppDataDirectory();
+
+// 取当前用户本地应用数据目录（AppData\Local\）。
+std::string GetLocalAppDataDirectory();
+
+// 取公共程序数据目录，如 "C:\\ProgramData\\" —— 对应易语言「取特定目录(8)」。
+std::string GetProgramDataDirectory();
+
+// 取 Program Files 目录。
+std::string GetProgramFilesDirectory();
+
+// 取 Program Files (x86) 目录。
+std::string GetProgramFilesX86Directory();
+
+// 取当前用户开机启动目录 —— 对应易语言「取特定目录(7)」。
+std::string GetStartupDirectory();
 
 // ---------------------------------------------------------------------------
 //  文件 —— 宽字符版本
@@ -161,6 +207,25 @@ bool WriteFileBytes(const std::wstring& path, const char* data, int len);
 // 取运行目录（宽字符）。
 // 注意：返回类型不同，无法用重载，所以加 W 后缀。
 std::wstring GetRunDirectoryW();
+
+// ---------------------------------------------------------------------------
+//  特定目录 —— 宽字符版本（UTF-16，结尾统一带反斜杠，失败返回空串）
+// ---------------------------------------------------------------------------
+
+std::wstring GetWorkDirectoryW();
+std::wstring GetWinDirectoryW();
+std::wstring GetSysDirectoryW();
+std::wstring GetTempDirectoryW();
+std::wstring GetDesktopDirectoryW();
+std::wstring GetDocumentsDirectoryW();
+std::wstring GetDownloadsDirectoryW();
+std::wstring GetUserDirectoryW();
+std::wstring GetAppDataDirectoryW();
+std::wstring GetLocalAppDataDirectoryW();
+std::wstring GetProgramDataDirectoryW();
+std::wstring GetProgramFilesDirectoryW();
+std::wstring GetProgramFilesX86DirectoryW();
+std::wstring GetStartupDirectoryW();
 
 // ---------------------------------------------------------------------------
 //  数学

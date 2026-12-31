@@ -5,10 +5,13 @@
 #include <cstdio>
 #include <cstring>
 #include <ctime>
+#include <shlobj.h>
 
-// 窗口函数依赖 user32，注册表依赖 advapi32（与 MD5.h 的做法保持一致）
+// 窗口函数依赖 user32，注册表依赖 advapi32，特定目录依赖 shell32 / ole32（与 MD5.h 的做法保持一致）
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "advapi32.lib")
+#pragma comment(lib, "shell32.lib")
+#pragma comment(lib, "ole32.lib")
 
 namespace utils {
 
@@ -75,6 +78,26 @@ HKEY OpenRegKey(HKEY root, const std::wstring& subKey, REGSAM view, bool forWrit
         ret = RegOpenKeyExW(root, subKey.c_str(), 0, access, &hKey);
     }
     return ret == ERROR_SUCCESS ? hKey : nullptr;
+}
+
+// 确保非空目录路径以反斜杠结尾。
+std::wstring EnsureTrailingBackslashW(std::wstring path)
+{
+    if (!path.empty() && path.back() != L'\\' && path.back() != L'/')
+        path.push_back(L'\\');
+    return path;
+}
+
+// 通过 Known Folder API 获取系统/用户特定目录（UTF-16，结尾带反斜杠）。
+std::wstring GetKnownFolderDirectoryW(REFKNOWNFOLDERID folderId)
+{
+    PWSTR rawPath = nullptr;
+    if (FAILED(SHGetKnownFolderPath(folderId, 0, nullptr, &rawPath)) || rawPath == nullptr)
+        return std::wstring();
+
+    std::wstring path(rawPath);
+    CoTaskMemFree(rawPath);
+    return EnsureTrailingBackslashW(std::move(path));
 }
 
 } // anonymous namespace
@@ -626,6 +649,189 @@ std::wstring GetRunDirectoryW()
 std::string GetRunDirectory()
 {
     return Utf16ToUtf8(GetRunDirectoryW());
+}
+
+// ---------------------------------------------------------------------------
+//  特定目录
+// ---------------------------------------------------------------------------
+std::wstring GetWorkDirectoryW()
+{
+    DWORD required = ::GetCurrentDirectoryW(0, nullptr);
+    if (required == 0)
+        return std::wstring();
+
+    std::wstring buf(static_cast<size_t>(required), L'\0');
+    const DWORD len = ::GetCurrentDirectoryW(required, &buf[0]);
+    if (len == 0 || len >= required)
+        return std::wstring();
+
+    buf.resize(static_cast<size_t>(len));
+    return EnsureTrailingBackslashW(std::move(buf));
+}
+
+std::string GetWorkDirectory()
+{
+    return Utf16ToUtf8(GetWorkDirectoryW());
+}
+
+std::wstring GetWinDirectoryW()
+{
+    UINT required = ::GetWindowsDirectoryW(nullptr, 0);
+    if (required == 0)
+        return std::wstring();
+
+    std::wstring buf(static_cast<size_t>(required), L'\0');
+    const UINT len = ::GetWindowsDirectoryW(&buf[0], required);
+    if (len == 0 || len >= required)
+        return std::wstring();
+
+    buf.resize(static_cast<size_t>(len));
+    return EnsureTrailingBackslashW(std::move(buf));
+}
+
+std::string GetWinDirectory()
+{
+    return Utf16ToUtf8(GetWinDirectoryW());
+}
+
+std::wstring GetSysDirectoryW()
+{
+    UINT required = ::GetSystemDirectoryW(nullptr, 0);
+    if (required == 0)
+        return std::wstring();
+
+    std::wstring buf(static_cast<size_t>(required), L'\0');
+    const UINT len = ::GetSystemDirectoryW(&buf[0], required);
+    if (len == 0 || len >= required)
+        return std::wstring();
+
+    buf.resize(static_cast<size_t>(len));
+    return EnsureTrailingBackslashW(std::move(buf));
+}
+
+std::string GetSysDirectory()
+{
+    return Utf16ToUtf8(GetSysDirectoryW());
+}
+
+std::wstring GetTempDirectoryW()
+{
+    DWORD required = ::GetTempPathW(0, nullptr);
+    if (required == 0)
+        return std::wstring();
+
+    std::wstring buf(static_cast<size_t>(required), L'\0');
+    const DWORD len = ::GetTempPathW(required, &buf[0]);
+    if (len == 0 || len >= required)
+        return std::wstring();
+
+    buf.resize(static_cast<size_t>(len));
+    return EnsureTrailingBackslashW(std::move(buf));
+}
+
+std::string GetTempDirectory()
+{
+    return Utf16ToUtf8(GetTempDirectoryW());
+}
+
+std::wstring GetDesktopDirectoryW()
+{
+    return GetKnownFolderDirectoryW(FOLDERID_Desktop);
+}
+
+std::string GetDesktopDirectory()
+{
+    return Utf16ToUtf8(GetDesktopDirectoryW());
+}
+
+std::wstring GetDocumentsDirectoryW()
+{
+    return GetKnownFolderDirectoryW(FOLDERID_Documents);
+}
+
+std::string GetDocumentsDirectory()
+{
+    return Utf16ToUtf8(GetDocumentsDirectoryW());
+}
+
+std::wstring GetDownloadsDirectoryW()
+{
+    return GetKnownFolderDirectoryW(FOLDERID_Downloads);
+}
+
+std::string GetDownloadsDirectory()
+{
+    return Utf16ToUtf8(GetDownloadsDirectoryW());
+}
+
+std::wstring GetUserDirectoryW()
+{
+    return GetKnownFolderDirectoryW(FOLDERID_Profile);
+}
+
+std::string GetUserDirectory()
+{
+    return Utf16ToUtf8(GetUserDirectoryW());
+}
+
+std::wstring GetAppDataDirectoryW()
+{
+    return GetKnownFolderDirectoryW(FOLDERID_RoamingAppData);
+}
+
+std::string GetAppDataDirectory()
+{
+    return Utf16ToUtf8(GetAppDataDirectoryW());
+}
+
+std::wstring GetLocalAppDataDirectoryW()
+{
+    return GetKnownFolderDirectoryW(FOLDERID_LocalAppData);
+}
+
+std::string GetLocalAppDataDirectory()
+{
+    return Utf16ToUtf8(GetLocalAppDataDirectoryW());
+}
+
+std::wstring GetProgramDataDirectoryW()
+{
+    return GetKnownFolderDirectoryW(FOLDERID_ProgramData);
+}
+
+std::string GetProgramDataDirectory()
+{
+    return Utf16ToUtf8(GetProgramDataDirectoryW());
+}
+
+std::wstring GetProgramFilesDirectoryW()
+{
+    return GetKnownFolderDirectoryW(FOLDERID_ProgramFiles);
+}
+
+std::string GetProgramFilesDirectory()
+{
+    return Utf16ToUtf8(GetProgramFilesDirectoryW());
+}
+
+std::wstring GetProgramFilesX86DirectoryW()
+{
+    return GetKnownFolderDirectoryW(FOLDERID_ProgramFilesX86);
+}
+
+std::string GetProgramFilesX86Directory()
+{
+    return Utf16ToUtf8(GetProgramFilesX86DirectoryW());
+}
+
+std::wstring GetStartupDirectoryW()
+{
+    return GetKnownFolderDirectoryW(FOLDERID_Startup);
+}
+
+std::string GetStartupDirectory()
+{
+    return Utf16ToUtf8(GetStartupDirectoryW());
 }
 
 } // namespace utils
