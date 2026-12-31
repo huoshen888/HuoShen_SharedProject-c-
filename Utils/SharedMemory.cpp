@@ -1,30 +1,76 @@
 #include "SharedMemory.h"
 #include <algorithm>
+#include <cstring>
+
+namespace {
+    // Keep mapping handles created by Write alive for the process lifetime so that
+    // other processes can still open the named section (e.g. heartbeat UpdateTick).
+    // A plain zero-initialized array is used (no C++ global constructors, no locks)
+    // so this also works when compiled into manually mapped DLLs.
+    struct CachedWriteMapping {
+        char name[64];
+        HANDLE hMapping;
+        void* view;
+        DWORD capacity;
+    };
+
+    constexpr int kMaxCachedMappings = 16;
+    CachedWriteMapping g_writeMappings[kMaxCachedMappings] = {};
+
+    CachedWriteMapping* GetOrCreateWriteMapping(const std::string& name, DWORD requiredSize) {
+        if (name.size() >= sizeof(g_writeMappings[0].name)) return nullptr;
+
+        CachedWriteMapping* slot = nullptr;
+        for (int i = 0; i < kMaxCachedMappings; ++i) {
+            CachedWriteMapping& m = g_writeMappings[i];
+            if (m.hMapping == nullptr) {
+                if (!slot) slot = &m;
+                continue;
+            }
+            if (std::strcmp(m.name, name.c_str()) == 0) {
+                if (m.capacity >= requiredSize) return &m;
+                if (m.view) UnmapViewOfFile(m.view);
+                CloseHandle(m.hMapping);
+                m.hMapping = nullptr;
+                m.view = nullptr;
+                m.capacity = 0;
+                slot = &m;
+                break;
+            }
+        }
+        if (!slot) return nullptr;
+
+        DWORD capacity = requiredSize < 4096 ? 4096 : requiredSize;
+        HANDLE hMapping = CreateFileMappingA(
+            INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, capacity, name.c_str());
+        if (!hMapping) return nullptr;
+
+        void* view = MapViewOfFile(hMapping, FILE_MAP_ALL_ACCESS, 0, 0, 0);
+        if (!view) {
+            CloseHandle(hMapping);
+            return nullptr;
+        }
+
+        std::memcpy(slot->name, name.c_str(), name.size() + 1);
+        slot->hMapping = hMapping;
+        slot->view = view;
+        slot->capacity = capacity;
+        return slot;
+    }
+}
 
 bool SharedMemory::Write(const std::string& name, const std::vector<uint8_t>& data) {
-    HANDLE hMapping = nullptr;
-    void* view = nullptr;
+    if (data.size() > 0xFFFFFFFFull - sizeof(DWORD)) return false;
 
-    try {
-        DWORD totalSize = static_cast<DWORD>(data.size() + sizeof(DWORD));
-        hMapping = CreateOrOpenMapping(name, totalSize, true);
-        if (!hMapping) return false;
+    DWORD requiredSize = static_cast<DWORD>(data.size() + sizeof(DWORD));
+    CachedWriteMapping* mapping = GetOrCreateWriteMapping(name, requiredSize);
+    if (!mapping) return false;
 
-        view = MapView(hMapping, FILE_MAP_WRITE);
-        if (!view) return false;
-
-        DWORD dataSize = static_cast<DWORD>(data.size());
-        memcpy(view, &dataSize, sizeof(DWORD));
-        memcpy(static_cast<uint8_t*>(view) + sizeof(DWORD), data.data(), data.size());
-
-        //Cleanup(hMapping, view);
-        return true;
-
-    }
-    catch (...) {
-        Cleanup(hMapping, view);
-        return false;
-    }
+    DWORD dataSize = static_cast<DWORD>(data.size());
+    memcpy(mapping->view, &dataSize, sizeof(DWORD));
+    if (dataSize != 0)
+        memcpy(static_cast<uint8_t*>(mapping->view) + sizeof(DWORD), data.data(), dataSize);
+    return true;
 }
 
 std::vector<uint8_t> SharedMemory::Read(const std::string& name) {
@@ -36,12 +82,17 @@ std::vector<uint8_t> SharedMemory::Read(const std::string& name) {
         if (!hMapping) return {};
 
         view = MapView(hMapping, FILE_MAP_READ);
-        if (!view) return {};
+        if (!view) {
+            Cleanup(hMapping, view);
+            return {};
+        }
 
-        DWORD dataSize;
+        DWORD dataSize = 0;
         memcpy(&dataSize, view, sizeof(DWORD));
 
-        if (dataSize == 0) {
+        MEMORY_BASIC_INFORMATION mbi = {};
+        if (dataSize == 0 || VirtualQuery(view, &mbi, sizeof(mbi)) == 0 ||
+            dataSize > mbi.RegionSize - sizeof(DWORD)) {
             Cleanup(hMapping, view);
             return {};
         }
@@ -49,7 +100,7 @@ std::vector<uint8_t> SharedMemory::Read(const std::string& name) {
         std::vector<uint8_t> result(dataSize);
         memcpy(result.data(), static_cast<uint8_t*>(view) + sizeof(DWORD), dataSize);
 
-        //Cleanup(hMapping, view);
+        Cleanup(hMapping, view);
         return result;
 
     }
@@ -90,7 +141,7 @@ size_t SharedMemory::GetSize(const std::string& name) {
         return 0;
     }
 
-    DWORD dataSize;
+    DWORD dataSize = 0;
     memcpy(&dataSize, view, sizeof(DWORD));
 
     UnmapViewOfFile(view);
