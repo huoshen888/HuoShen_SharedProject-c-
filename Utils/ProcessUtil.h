@@ -62,6 +62,11 @@ bool IsProcessRunning(DWORD pid);
 // 强制结束指定 PID 的进程。
 bool KillProcess(DWORD pid, UINT exitCode = 0);
 
+// 取当前宿主进程的可执行文件名（如 "Game.exe"，在 DLL 中同样返回宿主 EXE 名）。
+// 窄版本返回 UTF-8，宽版本返回 UTF-16；失败返回空串。
+std::string GetCurrentProcessName();
+std::wstring GetCurrentProcessNameW();
+
 // ---------------------------------------------------------------------------
 //  当前模块（自身 EXE / DLL）
 //

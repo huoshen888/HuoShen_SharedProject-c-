@@ -40,6 +40,19 @@ std::string ExtractFileName(const std::string& fullPath)
     return fullPath.substr(pos + 1);
 }
 
+// 从完整路径中提取文件名部分（宽字符版本）
+std::wstring ExtractFileNameW(const std::wstring& fullPath)
+{
+    if (fullPath.empty()) {
+        return std::wstring();
+    }
+    const std::size_t pos = fullPath.find_last_of(L"\\/");
+    if (pos == std::wstring::npos) {
+        return fullPath;
+    }
+    return fullPath.substr(pos + 1);
+}
+
 // 动态缓冲调用 GetModuleFileNameW，避免超过 MAX_PATH 时被截断
 std::wstring QueryModulePathW(HMODULE hModule)
 {
@@ -318,6 +331,16 @@ bool KillProcess(DWORD pid, UINT exitCode)
         ::SetLastError(err);
     }
     return ok;
+}
+
+std::wstring GetCurrentProcessNameW()
+{
+    return ExtractFileNameW(QueryModulePathW(nullptr));
+}
+
+std::string GetCurrentProcessName()
+{
+    return Utf16ToUtf8(GetCurrentProcessNameW());
 }
 
 // ---------------------------------------------------------------------------
