@@ -235,14 +235,7 @@ vector<string> INIConfig::GetProject(string _project)
 
 void INIConfig::Append(string _project, string _object, string _value)
 {
-    if(project->find(_project) == project->end())
-    {
-        object obj;
-        (*project)[_project] = std::move(obj);
-    }
-    object obj = (*project)[_project];
-    obj[_object] = _value;
-    (*project)[_project] = std::move(obj);
+    (*project)[_project][_object] = std::move(_value);
 }
 
 void INIConfig::RemoveSection(string _project)
@@ -264,9 +257,8 @@ bool INIConfig::WriteINI()
         data.append((*it).first);
         data.append("]");
         data.append("\n");
-        object obj = (*it).second;
-        map<string, string>::iterator iv;
-        for(iv=obj.begin(); iv!=obj.end(); iv++)
+        const object& obj = (*it).second;
+        for(object::const_iterator iv = obj.begin(); iv != obj.end(); iv++)
         {
             data.append((*iv).first);
             data.append("=");
@@ -276,8 +268,9 @@ bool INIConfig::WriteINI()
     }
     f.write(data.data(), static_cast<std::streamsize>(data.size()));
     f.flush();
+    const bool ok = f.good();
     f.close();
-    return true;
+    return ok;
 }
 
 vector<string> INIConfig::GetAllSections()
